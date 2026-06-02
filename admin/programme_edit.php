@@ -76,48 +76,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // If no errors, save to database
     if (empty($errors)) {
+        try {
+            if ($isEdit) {
+                // Update existing programme
+                $stmt = $pdo->prepare("
+                    UPDATE Programmes SET 
+                        ProgrammeName = ?, LevelID = ?, ProgrammeLeaderID = ?, 
+                        Description = ?, Image = ?, Duration = ?, Fees = ?, is_published = ?
+                    WHERE ProgrammeID = ?
+                ");
+                $stmt->execute([
+                    $programme['ProgrammeName'],
+                    $programme['LevelID'],
+                    $programme['ProgrammeLeaderID'],
+                    $programme['Description'],
+                    $programme['Image'],
+                    $programme['Duration'],
+                    $programme['Fees'],
+                    $programme['is_published'],
+                    $programmeId
+                ]);
 
-        if ($isEdit) {
-            // Update existing programme
-            $stmt = $pdo->prepare("
-                UPDATE Programmes SET 
-                    ProgrammeName = ?, LevelID = ?, ProgrammeLeaderID = ?, 
-                    Description = ?, Image = ?, Duration = ?, Fees = ?, is_published = ?
-                WHERE ProgrammeID = ?
-            ");
-            $stmt->execute([
-                $programme['ProgrammeName'],
-                $programme['LevelID'],
-                $programme['ProgrammeLeaderID'],
-                $programme['Description'],
-                $programme['Image'],
-                $programme['Duration'],
-                $programme['Fees'],
-                $programme['is_published'],
-                $programmeId
-            ]);
+            } else {
+                // Insert new programme
+                $stmt = $pdo->prepare("
+                    INSERT INTO Programmes (ProgrammeName, LevelID, ProgrammeLeaderID, Description, Image, Duration, Fees, is_published)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ");
+                $stmt->execute([
+                    $programme['ProgrammeName'],
+                    $programme['LevelID'],
+                    $programme['ProgrammeLeaderID'],
+                    $programme['Description'],
+                    $programme['Image'],
+                    $programme['Duration'],
+                    $programme['Fees'],
+                    $programme['is_published']
+                ]);
+            }
 
-        } else {
-            // Insert new programme
-            $stmt = $pdo->prepare("
-                INSERT INTO Programmes (ProgrammeName, LevelID, ProgrammeLeaderID, Description, Image, Duration, Fees, is_published)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ");
-            $stmt->execute([
-                $programme['ProgrammeName'],
-                $programme['LevelID'],
-                $programme['ProgrammeLeaderID'],
-                $programme['Description'],
-                $programme['Image'],
-                $programme['Duration'],
-                $programme['Fees'],
-                $programme['is_published']
-            ]);
+            // Show success and redirect
+            $success = true;
+            header("Refresh: 2; url=programmes.php");
+        } catch (PDOException $e) {
+            error_log("Programme save failed: " . $e->getMessage());
+            $errors[] = "Failed to save programme. Please try again.";
         }
-
-        // Show success and redirect
-        $success = true;
-        header("Refresh: 2; url=programmes.php");
     }
 }
 

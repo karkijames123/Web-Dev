@@ -28,8 +28,13 @@ if ($stmt->fetchColumn() > 0) {
 }
 
 // Insert
-$stmt = $pdo->prepare("INSERT INTO InterestedStudents (ProgrammeID, StudentName, Email, Phone, Message) VALUES (?, ?, ?, ?, ?)");
-$stmt->execute([$progId, $name, $email, $phone, $message]);
-
-header("Location: programme.php?id=$progId&success=1");
-exit;
+try {
+    $stmt = $pdo->prepare("INSERT INTO InterestedStudents (ProgrammeID, StudentName, Email, Phone, Message) VALUES (?, ?, ?, ?, ?)");
+    $stmt->execute([$progId, $name, $email, $phone, $message]);
+    header("Location: programme.php?id=$progId&success=1");
+    exit;
+} catch (PDOException $e) {
+    error_log("Interest registration failed: " . $e->getMessage());
+    header("Location: programme.php?id=$progId&error=server");
+    exit;
+}

@@ -5,30 +5,38 @@ require 'includes/header.php';
 
 // Get selected level from URL (if any)
 $level = $_GET['level'] ?? '';
-// Fetch all programme levels from database
-$levels = $pdo->query("SELECT * FROM Levels")->fetchAll();
+$levels = [];
+$programmes = [];
 
-// SQL query to get published programmes with level and leader info
-$sql = "SELECT p.*, l.LevelName, s.Name AS LeaderName 
-        FROM Programmes p 
-        JOIN Levels l ON p.LevelID = l.LevelID 
-        LEFT JOIN Staff s ON p.ProgrammeLeaderID = s.StaffID 
-        WHERE p.is_published = 1";
+try {
+    // Fetch all programme levels from database
+    $levels = $pdo->query("SELECT * FROM Levels")->fetchAll();
 
-$params = [];
+    // SQL query to get published programmes with level and leader info
+    $sql = "SELECT p.*, l.LevelName, s.Name AS LeaderName 
+            FROM Programmes p 
+            JOIN Levels l ON p.LevelID = l.LevelID 
+            LEFT JOIN Staff s ON p.ProgrammeLeaderID = s.StaffID 
+            WHERE p.is_published = 1";
 
-// Add level filter if selected
-if ($level !== '') {
-    $sql .= " AND p.LevelID = ?";
-    $params[] = (int)$level;
+    $params = [];
+
+    // Add level filter if selected
+    if ($level !== '') {
+        $sql .= " AND p.LevelID = ?";
+        $params[] = (int)$level;
+    }
+    // Order programmes alphabetically
+    $sql .= " ORDER BY p.ProgrammeName";
+
+    // Execute the query
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $programmes = $stmt->fetchAll();
+} catch (PDOException $e) {
+    error_log("Homepage query failed: " . $e->getMessage());
+    $queryError = "Unable to load programmes at this time. Please try again later.";
 }
-// Order programmes alphabetically
-$sql .= " ORDER BY p.ProgrammeName";
-
-// Execute the query
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$programmes = $stmt->fetchAll();
 
 // Function to get image for each programme
 function getProgrammeImage($programmeName)
@@ -76,6 +84,10 @@ function getProgrammeImage($programmeName)
 </div>
 
 <div class="container">
+    <?php if (isset($queryError)): ?>
+        <div class="alert alert-danger"><?= e($queryError) ?></div>
+    <?php endif; ?>
+
     <!-- Filter Section -->
     <div class="mb-4">
         <h2>Our Programmes</h2>

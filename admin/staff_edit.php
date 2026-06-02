@@ -75,41 +75,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // If no errors, save to database
     if (empty($errors)) {
+        try {
+            if ($isEdit) {
+                // Update existing staff
+                $stmt = $pdo->prepare("
+                    UPDATE Staff 
+                    SET Name = ?, Email = ?, Department = ?, Bio = ?, ProfileImage = ? 
+                    WHERE StaffID = ?
+                ");
+                $stmt->execute([
+                    $staff['Name'],
+                    $staff['Email'],
+                    $staff['Department'],
+                    $staff['Bio'],
+                    $staff['ProfileImage'],
+                    $staffId
+                ]);
 
-        if ($isEdit) {
-            // Update existing staff
-            $stmt = $pdo->prepare("
-                UPDATE Staff 
-                SET Name = ?, Email = ?, Department = ?, Bio = ?, ProfileImage = ? 
-                WHERE StaffID = ?
-            ");
-            $stmt->execute([
-                $staff['Name'],
-                $staff['Email'],
-                $staff['Department'],
-                $staff['Bio'],
-                $staff['ProfileImage'],
-                $staffId
-            ]);
+            } else {
+                // Insert new staff member
+                $stmt = $pdo->prepare("
+                    INSERT INTO Staff (Name, Email, Department, Bio, ProfileImage) 
+                    VALUES (?, ?, ?, ?, ?)
+                ");
+                $stmt->execute([
+                    $staff['Name'],
+                    $staff['Email'],
+                    $staff['Department'],
+                    $staff['Bio'],
+                    $staff['ProfileImage']
+                ]);
+            }
 
-        } else {
-            // Insert new staff member
-            $stmt = $pdo->prepare("
-                INSERT INTO Staff (Name, Email, Department, Bio, ProfileImage) 
-                VALUES (?, ?, ?, ?, ?)
-            ");
-            $stmt->execute([
-                $staff['Name'],
-                $staff['Email'],
-                $staff['Department'],
-                $staff['Bio'],
-                $staff['ProfileImage']
-            ]);
+            // Show success message and redirect
+            $success = true;
+            header("Refresh: 2; url=staff.php");
+        } catch (PDOException $e) {
+            error_log("Staff save failed: " . $e->getMessage());
+            $errors[] = "Failed to save staff member. Please try again.";
         }
-
-        // Show success message and redirect
-        $success = true;
-        header("Refresh: 2; url=staff.php");
     }
 }
 ?>

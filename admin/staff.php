@@ -6,42 +6,55 @@ $pageTitle = 'Manage Staff';
 require '../includes/header.php';
 requireAdmin();
 
+$error = '';
+
 // Handle delete request
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     $id = (int)$_GET['delete'];
 
-    // Check if staff is assigned to any modules
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM Modules WHERE ModuleLeaderID = ?");
-    $stmt->execute([$id]);
-    $moduleCount = $stmt->fetchColumn();
-
-    // Check if staff is assigned to any programmes
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM Programmes WHERE ProgrammeLeaderID = ?");
-    $stmt->execute([$id]);
-    $progCount = $stmt->fetchColumn();
-
-    // Prevent deletion if staff is still assigned
-    if ($moduleCount > 0 || $progCount > 0) {
-        $error = "Cannot delete: This staff member is assigned as leader to $moduleCount modules and $progCount programmes.";
-    } else {
-        // Delete staff from database
-        $stmt = $pdo->prepare("DELETE FROM Staff WHERE StaffID = ?");
+    try {
+        // Check if staff is assigned to any modules
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM Modules WHERE ModuleLeaderID = ?");
         $stmt->execute([$id]);
+        $moduleCount = $stmt->fetchColumn();
 
-        // Redirect after delete
-        header("Location: staff.php");
-        exit;
+        // Check if staff is assigned to any programmes
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM Programmes WHERE ProgrammeLeaderID = ?");
+        $stmt->execute([$id]);
+        $progCount = $stmt->fetchColumn();
+
+        // Prevent deletion if staff is still assigned
+        if ($moduleCount > 0 || $progCount > 0) {
+            $error = "Cannot delete: This staff member is assigned as leader to $moduleCount modules and $progCount programmes.";
+        } else {
+            // Delete staff from database
+            $stmt = $pdo->prepare("DELETE FROM Staff WHERE StaffID = ?");
+            $stmt->execute([$id]);
+
+            // Redirect after delete
+            header("Location: staff.php");
+            exit;
+        }
+    } catch (PDOException $e) {
+        error_log("Staff delete failed: " . $e->getMessage());
+        $error = "Failed to delete staff member. Please try again.";
     }
 }
 
 // Fetch all staff with counts of modules and programmes
-$staff = $pdo->query("
-    SELECT s.*,
-        (SELECT COUNT(*) FROM Modules WHERE ModuleLeaderID = s.StaffID) as module_count,
-        (SELECT COUNT(*) FROM Programmes WHERE ProgrammeLeaderID = s.StaffID) as programme_count
-    FROM Staff s
-    ORDER BY s.Name
-")->fetchAll();
+try {
+    $staff = $pdo->query("
+        SELECT s.*,
+            (SELECT COUNT(*) FROM Modules WHERE ModuleLeaderID = s.StaffID) as module_count,
+            (SELECT COUNT(*) FROM Programmes WHERE ProgrammeLeaderID = s.StaffID) as programme_count
+        FROM Staff s
+        ORDER BY s.Name
+    ")->fetchAll();
+} catch (PDOException $e) {
+    error_log("Staff list query failed: " . $e->getMessage());
+    $staff = [];
+    $error = $error ?: "Failed to load staff members. Please try again.";
+}
 ?>
 
 <div class="admin-page">
@@ -56,8 +69,8 @@ $staff = $pdo->query("
         </a>
     </div>
 
-    <!-- Show error if delete is not allowed -->
-    <?php if (isset($error)): ?>
+    <!-- Show error message -->
+    <?php if ($error): ?>
         <div class="error-box"><?= e($error) ?></div>
     <?php endif; ?>
 

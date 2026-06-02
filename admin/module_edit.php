@@ -56,30 +56,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') { // Form submitted
     }
 
     if (empty($errors)) { // No errors, save module
-        if ($isEdit) { // Update existing module
-            $sql = "UPDATE Modules SET ModuleName = ?, ModuleLeaderID = ?, Description = ?, Credits = ?";
-            $params = [$module['ModuleName'], $module['ModuleLeaderID'], $module['Description'], $module['Credits']];
-            if (isset($module['Image'])) {
-                $sql .= ", Image = ?";
-                $params[] = $module['Image'];
+        try {
+            if ($isEdit) { // Update existing module
+                $sql = "UPDATE Modules SET ModuleName = ?, ModuleLeaderID = ?, Description = ?, Credits = ?";
+                $params = [$module['ModuleName'], $module['ModuleLeaderID'], $module['Description'], $module['Credits']];
+                if (isset($module['Image'])) {
+                    $sql .= ", Image = ?";
+                    $params[] = $module['Image'];
+                }
+                $sql .= " WHERE ModuleID = ?";
+                $params[] = $moduleId;
+                $stmt = $pdo->prepare($sql);
+                $stmt->execute($params);
+            } else { // Insert new module
+                $sql = "INSERT INTO Modules (ModuleName, ModuleLeaderID, Description, Credits";
+                $params = [$module['ModuleName'], $module['ModuleLeaderID'], $module['Description'], $module['Credits']];
+                if (isset($module['Image'])) {
+                    $sql .= ", Image";
+                    $params[] = $module['Image'];
+                }
+                $sql .= ") VALUES (" . implode(',', array_fill(0, count($params), '?')) . ")";
+                $stmt = $pdo->prepare($sql);
+                $stmt->execute($params);
             }
-            $sql .= " WHERE ModuleID = ?";
-            $params[] = $moduleId;
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute($params);
-        } else { // Insert new module
-            $sql = "INSERT INTO Modules (ModuleName, ModuleLeaderID, Description, Credits";
-            $params = [$module['ModuleName'], $module['ModuleLeaderID'], $module['Description'], $module['Credits']];
-            if (isset($module['Image'])) {
-                $sql .= ", Image";
-                $params[] = $module['Image'];
-            }
-            $sql .= ") VALUES (" . implode(',', array_fill(0, count($params), '?')) . ")";
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute($params);
+            $success = true; // Set success
+            header("Refresh: 2; url=modules.php"); // Redirect after 2 seconds
+        } catch (PDOException $e) {
+            error_log("Module save failed: " . $e->getMessage());
+            $errors[] = "Failed to save module. Please try again.";
         }
-        $success = true; // Set success
-        header("Refresh: 2; url=modules.php"); // Redirect after 2 seconds
     }
 }
 

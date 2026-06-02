@@ -6,50 +6,72 @@ $pageTitle = 'Manage Programmes';
 require '../includes/header.php';
 requireAdmin();
 
+$error = '';
+
 // Handle publish/unpublish toggle
 if (isset($_GET['toggle'])) {
     $id = (int)$_GET['toggle'];
 
-    // Switch is_published between 0 and 1
-    $stmt = $pdo->prepare("UPDATE Programmes SET is_published = NOT is_published WHERE ProgrammeID = ?");
-    $stmt->execute([$id]);
+    try {
+        // Switch is_published between 0 and 1
+        $stmt = $pdo->prepare("UPDATE Programmes SET is_published = NOT is_published WHERE ProgrammeID = ?");
+        $stmt->execute([$id]);
+    } catch (PDOException $e) {
+        error_log("Programme toggle failed: " . $e->getMessage());
+        $error = "Failed to update programme visibility. Please try again.";
+    }
 
-    // Redirect back to avoid resubmission
-    header("Location: programmes.php");
-    exit;
+    if (!$error) {
+        // Redirect back to avoid resubmission
+        header("Location: programmes.php");
+        exit;
+    }
 }
 
 // Handle delete request
 if (isset($_GET['delete'])) {
     $id = (int)$_GET['delete'];
 
-    // Get image name before deleting
-    $stmt = $pdo->prepare("SELECT Image FROM Programmes WHERE ProgrammeID = ?");
-    $stmt->execute([$id]);
-    $img = $stmt->fetch();
+    try {
+        // Get image name before deleting
+        $stmt = $pdo->prepare("SELECT Image FROM Programmes WHERE ProgrammeID = ?");
+        $stmt->execute([$id]);
+        $img = $stmt->fetch();
 
-    // Delete image file if it exists
-    if ($img && $img['Image'] && file_exists('../uploads/' . $img['Image'])) {
-        unlink('../uploads/' . $img['Image']);
+        // Delete image file if it exists
+        if ($img && $img['Image'] && file_exists('../uploads/' . $img['Image'])) {
+            unlink('../uploads/' . $img['Image']);
+        }
+
+        // Delete programme from database
+        $stmt = $pdo->prepare("DELETE FROM Programmes WHERE ProgrammeID = ?");
+        $stmt->execute([$id]);
+    } catch (PDOException $e) {
+        error_log("Programme delete failed: " . $e->getMessage());
+        $error = "Failed to delete programme. It may be referenced by other records.";
     }
 
-    // Delete programme from database
-    $stmt = $pdo->prepare("DELETE FROM Programmes WHERE ProgrammeID = ?");
-    $stmt->execute([$id]);
-
-    // Redirect after delete
-    header("Location: programmes.php");
-    exit;
+    if (!$error) {
+        // Redirect after delete
+        header("Location: programmes.php");
+        exit;
+    }
 }
 
 // Fetch all programmes with level and leader info
-$programmes = $pdo->query("
-    SELECT p.*, l.LevelName, s.Name AS LeaderName 
-    FROM Programmes p 
-    JOIN Levels l ON p.LevelID = l.LevelID 
-    LEFT JOIN Staff s ON p.ProgrammeLeaderID = s.StaffID 
-    ORDER BY p.ProgrammeName
-")->fetchAll();
+try {
+    $programmes = $pdo->query("
+        SELECT p.*, l.LevelName, s.Name AS LeaderName 
+        FROM Programmes p 
+        JOIN Levels l ON p.LevelID = l.LevelID 
+        LEFT JOIN Staff s ON p.ProgrammeLeaderID = s.StaffID 
+        ORDER BY p.ProgrammeName
+    ")->fetchAll();
+} catch (PDOException $e) {
+    error_log("Programmes list query failed: " . $e->getMessage());
+    $programmes = [];
+    $error = $error ?: "Failed to load programmes. Please try again.";
+}
 ?>
 
 <div class="admin-page">
@@ -63,6 +85,10 @@ $programmes = $pdo->query("
             <i class="fas fa-plus"></i> Add New Programme
         </a>
     </div>
+
+    <?php if ($error): ?>
+        <div class="error-box"><?= e($error) ?></div>
+    <?php endif; ?>
 
     <div class="data-card">
         <div class="table-wrap">
