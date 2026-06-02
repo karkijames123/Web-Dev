@@ -57,10 +57,33 @@ function formatDate($date, $format = 'M d, Y')
     return date($format, strtotime($date));
 }
 
-// Truncate text
+// Truncate text (output is HTML-escaped)
 function truncate($text, $length = 100, $suffix = '...')
 {
     if (!$text) return '';
-    if (strlen($text) <= $length) return $text;
-    return substr($text, 0, $length) . $suffix;
+    if (strlen($text) <= $length) return e($text);
+    return e(substr($text, 0, $length)) . $suffix;
+}
+
+// CSRF token helpers
+function generateCsrfToken()
+{
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrfField()
+{
+    return '<input type="hidden" name="csrf_token" value="' . e(generateCsrfToken()) . '">';
+}
+
+function verifyCsrfToken()
+{
+    $token = $_POST['csrf_token'] ?? '';
+    if (!hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
+        http_response_code(403);
+        die('Invalid or missing CSRF token.');
+    }
 }

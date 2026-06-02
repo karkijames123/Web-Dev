@@ -6,38 +6,34 @@ $pageTitle = 'Manage Programmes';
 require '../includes/header.php';
 requireAdmin();
 
-// Handle publish/unpublish toggle
-if (isset($_GET['toggle'])) {
-    $id = (int)$_GET['toggle'];
+// Handle publish/unpublish toggle (POST only)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle'])) {
+    verifyCsrfToken();
+    $id = (int)$_POST['toggle'];
 
-    // Switch is_published between 0 and 1
     $stmt = $pdo->prepare("UPDATE Programmes SET is_published = NOT is_published WHERE ProgrammeID = ?");
     $stmt->execute([$id]);
 
-    // Redirect back to avoid resubmission
     header("Location: programmes.php");
     exit;
 }
 
-// Handle delete request
-if (isset($_GET['delete'])) {
-    $id = (int)$_GET['delete'];
+// Handle delete request (POST only)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
+    verifyCsrfToken();
+    $id = (int)$_POST['delete'];
 
-    // Get image name before deleting
     $stmt = $pdo->prepare("SELECT Image FROM Programmes WHERE ProgrammeID = ?");
     $stmt->execute([$id]);
     $img = $stmt->fetch();
 
-    // Delete image file if it exists
     if ($img && $img['Image'] && file_exists('../uploads/' . $img['Image'])) {
         unlink('../uploads/' . $img['Image']);
     }
 
-    // Delete programme from database
     $stmt = $pdo->prepare("DELETE FROM Programmes WHERE ProgrammeID = ?");
     $stmt->execute([$id]);
 
-    // Redirect after delete
     header("Location: programmes.php");
     exit;
 }
@@ -114,14 +110,22 @@ $programmes = $pdo->query("
                                 </a>
 
                                 <!-- Toggle publish -->
-                                <a href="?toggle=<?= $p['ProgrammeID'] ?>" class="icon-toggle">
-                                    <i class="fas fa-<?= $p['is_published'] ? 'eye-slash' : 'eye' ?>"></i>
-                                </a>
+                                <form method="POST" style="display:inline">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="toggle" value="<?= $p['ProgrammeID'] ?>">
+                                    <button type="submit" class="icon-toggle" style="background:none;border:none;cursor:pointer;padding:0;">
+                                        <i class="fas fa-<?= $p['is_published'] ? 'eye-slash' : 'eye' ?>"></i>
+                                    </button>
+                                </form>
 
                                 <!-- Delete with confirmation -->
-                                <a href="?delete=<?= $p['ProgrammeID'] ?>" class="icon-delete" onclick="return confirm('Delete <?= e($p['ProgrammeName']) ?>?')">
-                                    <i class="fas fa-trash"></i>
-                                </a>
+                                <form method="POST" style="display:inline" onsubmit="return confirm('Delete <?= e($p['ProgrammeName']) ?>?')">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="delete" value="<?= $p['ProgrammeID'] ?>">
+                                    <button type="submit" class="icon-delete" style="background:none;border:none;cursor:pointer;padding:0;">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
 
                             </td>
                         </tr>

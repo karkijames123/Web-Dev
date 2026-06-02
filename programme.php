@@ -145,6 +145,7 @@ if (strpos($programmeName, 'computer') !== false) {
 
                 <!-- Registration Form -->
                 <form action="interest.php" method="POST">
+                    <?= csrfField() ?>
                     <input type="hidden" name="programme_id" value="<?= $programmeId ?>">
 
                     <div class="form-field">
