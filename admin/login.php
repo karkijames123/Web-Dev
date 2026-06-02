@@ -10,6 +10,7 @@ if (isAdminLoggedIn()) { // If already logged in
 $error = ''; // Initialize error message
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') { // Form submitted
+    verifyCsrfToken();
     $username = trim($_POST['username'] ?? ''); // Get username
     $password = $_POST['password'] ?? ''; // Get password
 
@@ -47,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') { // Form submitted
         <?php endif; ?>
 
         <form method="POST" class="login-form">
+            <?= csrfField() ?>
             <div class="input-group">
                 <label>Username</label>
                 <input type="text" name="username" required autofocus> <!-- Username input -->

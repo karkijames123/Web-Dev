@@ -39,6 +39,7 @@ if ($isEdit) {
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrfToken();
 
     // Get form inputs
     $staff['Name'] = trim($_POST['Name'] ?? '');
@@ -140,6 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <!-- Staff form -->
         <form method="POST" enctype="multipart/form-data">
+            <?= csrfField() ?>
 
             <!-- Name -->
             <div class="form-field">

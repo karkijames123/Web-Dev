@@ -6,29 +6,25 @@ $pageTitle = 'Manage Staff';
 require '../includes/header.php';
 requireAdmin();
 
-// Handle delete request
-if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
-    $id = (int)$_GET['delete'];
+// Handle delete request (POST only)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
+    verifyCsrfToken();
+    $id = (int)$_POST['delete'];
 
-    // Check if staff is assigned to any modules
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Modules WHERE ModuleLeaderID = ?");
     $stmt->execute([$id]);
     $moduleCount = $stmt->fetchColumn();
 
-    // Check if staff is assigned to any programmes
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM Programmes WHERE ProgrammeLeaderID = ?");
     $stmt->execute([$id]);
     $progCount = $stmt->fetchColumn();
 
-    // Prevent deletion if staff is still assigned
     if ($moduleCount > 0 || $progCount > 0) {
         $error = "Cannot delete: This staff member is assigned as leader to $moduleCount modules and $progCount programmes.";
     } else {
-        // Delete staff from database
         $stmt = $pdo->prepare("DELETE FROM Staff WHERE StaffID = ?");
         $stmt->execute([$id]);
 
-        // Redirect after delete
         header("Location: staff.php");
         exit;
     }
@@ -111,9 +107,13 @@ $staff = $pdo->query("
                                 </a>
 
                                 <!-- Delete with confirmation -->
-                                <a href="?delete=<?= $s['StaffID'] ?>" class="icon-delete" onclick="return confirm('Delete <?= e($s['Name']) ?>?')">
-                                    <i class="fas fa-trash"></i>
-                                </a>
+                                <form method="POST" style="display:inline" onsubmit="return confirm('Delete <?= e($s['Name']) ?>?')">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="delete" value="<?= $s['StaffID'] ?>">
+                                    <button type="submit" class="icon-delete" style="background:none;border:none;cursor:pointer;padding:0;">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
 
                             </td>
                         </tr>

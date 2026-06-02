@@ -33,6 +33,7 @@ if ($isEdit) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') { // Form submitted
+    verifyCsrfToken();
     $module['ModuleName'] = trim($_POST['ModuleName'] ?? ''); // Get name
     $module['ModuleLeaderID'] = !empty($_POST['ModuleLeaderID']) ? (int)$_POST['ModuleLeaderID'] : null; // Leader
     $module['Description'] = trim($_POST['Description'] ?? ''); // Description
@@ -107,6 +108,7 @@ $staff = $pdo->query("SELECT StaffID, Name FROM Staff ORDER BY Name")->fetchAll(
         <?php endif; ?>
 
         <form method="POST" enctype="multipart/form-data">
+            <?= csrfField() ?>
             <div class="form-field">
                 <label>Module Name *</label>
                 <input type="text" name="ModuleName" value="<?= e($module['ModuleName']) ?>" required> <!-- Name -->

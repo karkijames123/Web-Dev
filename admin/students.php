@@ -46,24 +46,28 @@ if (isset($_GET['export'])) {
 
 // Handle status update (New, Contacted, etc.)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
+    verifyCsrfToken();
     $interestId = (int)$_POST['interest_id'];
     $status = $_POST['status'];
 
-    // Update status in database
+    $allowedStatuses = ['new', 'contacted', 'enrolled', 'unsubscribed'];
+    if (!in_array($status, $allowedStatuses, true)) {
+        $status = 'new';
+    }
+
     $stmt = $pdo->prepare("UPDATE InterestedStudents SET Status = ? WHERE InterestID = ?");
     $stmt->execute([$status, $interestId]);
 
-    // Redirect after update
     header("Location: students.php");
     exit;
 }
 
-// Handle delete request
-if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
+// Handle delete request (POST only)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_student'])) {
+    verifyCsrfToken();
     $stmt = $pdo->prepare("DELETE FROM InterestedStudents WHERE InterestID = ?");
-    $stmt->execute([(int)$_GET['delete']]);
+    $stmt->execute([(int)$_POST['delete_student']]);
 
-    // Redirect after delete
     header("Location: students.php");
     exit;
 }
@@ -126,6 +130,7 @@ $students = $pdo->query("
                             <!-- Status dropdown (auto-submit on change) -->
                             <td>
                                 <form method="POST" class="inline-form">
+                                    <?= csrfField() ?>
                                     <input type="hidden" name="interest_id" value="<?= $s['InterestID'] ?>">
 
                                     <select name="status" class="status-select" onchange="this.form.submit()">
@@ -144,9 +149,13 @@ $students = $pdo->query("
 
                             <!-- Delete action -->
                             <td class="action-icons">
-                                <a href="?delete=<?= $s['InterestID'] ?>" class="icon-delete" onclick="return confirm('Delete this lead?')">
-                                    <i class="fas fa-trash"></i>
-                                </a>
+                                <form method="POST" style="display:inline" onsubmit="return confirm('Delete this lead?')">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="delete_student" value="<?= $s['InterestID'] ?>">
+                                    <button type="submit" class="icon-delete" style="background:none;border:none;cursor:pointer;padding:0;">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
                             </td>
 
                         </tr>

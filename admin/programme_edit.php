@@ -42,6 +42,7 @@ if ($isEdit) {
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrfToken();
 
     // Get form inputs
     $programme['ProgrammeName'] = trim($_POST['ProgrammeName'] ?? '');
@@ -151,6 +152,7 @@ $staff = $pdo->query("SELECT StaffID, Name FROM Staff ORDER BY Name")->fetchAll(
 
         <!-- Programme form -->
         <form method="POST" enctype="multipart/form-data">
+            <?= csrfField() ?>
 
             <!-- Programme name -->
             <div class="form-field">

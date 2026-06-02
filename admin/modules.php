@@ -3,24 +3,22 @@ $pageTitle = 'Manage Modules'; // Page title
 require '../includes/header.php'; // Include header
 requireAdmin(); // Check admin access
 
-// Handle module deletion
-if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
-    $id = (int)$_GET['delete'];
+// Handle module deletion (POST only)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
+    verifyCsrfToken();
+    $id = (int)$_POST['delete'];
 
-    // Fetch module image
     $stmt = $pdo->prepare("SELECT Image FROM Modules WHERE ModuleID = ?");
     $stmt->execute([$id]);
     $img = $stmt->fetch();
 
-    // Delete image file if exists
     if ($img && isset($img['Image']) && $img['Image'] && file_exists('../uploads/' . $img['Image'])) {
         unlink('../uploads/' . $img['Image']);
     }
 
-    // Delete module from database
     $stmt = $pdo->prepare("DELETE FROM Modules WHERE ModuleID = ?");
     $stmt->execute([$id]);
-    header("Location: modules.php"); // Redirect after deletion
+    header("Location: modules.php");
     exit;
 }
 
@@ -72,9 +70,13 @@ $modules = $pdo->query("
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 <!-- Delete button with confirmation -->
-                                <a href="?delete=<?= $m['ModuleID'] ?>" class="delete-link" onclick="return confirm('Delete <?= e($m['ModuleName']) ?>?')">
-                                    <i class="fas fa-trash"></i>
-                                </a>
+                                <form method="POST" style="display:inline" onsubmit="return confirm('Delete <?= e($m['ModuleName']) ?>?')">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="delete" value="<?= $m['ModuleID'] ?>">
+                                    <button type="submit" class="delete-link" style="background:none;border:none;cursor:pointer;padding:0;">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     <?php endforeach; ?>
