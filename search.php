@@ -4,20 +4,26 @@ require 'includes/header.php';
 
 $query = trim($_GET['q'] ?? '');
 $results = [];
+$searchError = '';
 
 if ($query !== '') {
-    $searchTerm = "%$query%";
-    $stmt = $pdo->prepare("
-        SELECT p.*, l.LevelName, s.Name AS LeaderName
-        FROM Programmes p
-        JOIN Levels l ON p.LevelID = l.LevelID
-        LEFT JOIN Staff s ON p.ProgrammeLeaderID = s.StaffID
-        WHERE p.is_published = 1 
-        AND (p.ProgrammeName LIKE ? OR p.Description LIKE ?)
-        ORDER BY p.ProgrammeName
-    ");
-    $stmt->execute([$searchTerm, $searchTerm]);
-    $results = $stmt->fetchAll();
+    try {
+        $searchTerm = "%$query%";
+        $stmt = $pdo->prepare("
+            SELECT p.*, l.LevelName, s.Name AS LeaderName
+            FROM Programmes p
+            JOIN Levels l ON p.LevelID = l.LevelID
+            LEFT JOIN Staff s ON p.ProgrammeLeaderID = s.StaffID
+            WHERE p.is_published = 1 
+            AND (p.ProgrammeName LIKE ? OR p.Description LIKE ?)
+            ORDER BY p.ProgrammeName
+        ");
+        $stmt->execute([$searchTerm, $searchTerm]);
+        $results = $stmt->fetchAll();
+    } catch (PDOException $e) {
+        error_log("Search query failed: " . $e->getMessage());
+        $searchError = "An error occurred while searching. Please try again later.";
+    }
 }
 ?>
 
@@ -32,7 +38,9 @@ if ($query !== '') {
         </form>
     </div>
 
-    <?php if ($query !== ''): ?>
+    <?php if ($searchError): ?>
+        <div class="alert alert-danger"><?= e($searchError) ?></div>
+    <?php elseif ($query !== ''): ?>
         <h3 class="mb-4">Results for "<?= e($query) ?>"</h3>
 
         <?php if (empty($results)): ?>

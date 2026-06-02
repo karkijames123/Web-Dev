@@ -16,18 +16,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') { // Form submitted
     if (empty($username) || empty($password)) {
         $error = "Please enter both username and password."; // Validation
     } else {
-        $stmt = $pdo->prepare("SELECT AdminID, Username, PasswordHash FROM Admins WHERE Username = ?"); // Prepare SQL
-        $stmt->execute([$username]); // Execute query
-        $admin = $stmt->fetch(); // Fetch admin record
+        try {
+            $stmt = $pdo->prepare("SELECT AdminID, Username, PasswordHash FROM Admins WHERE Username = ?"); // Prepare SQL
+            $stmt->execute([$username]); // Execute query
+            $admin = $stmt->fetch(); // Fetch admin record
 
-        if ($admin && password_verify($password, $admin['PasswordHash'])) { // Verify password
-            session_regenerate_id(true); // Secure session
-            $_SESSION['admin_id'] = $admin['AdminID']; // Store admin ID
-            $_SESSION['admin_username'] = $admin['Username']; // Store username
-            header("Location: index.php"); // Redirect to dashboard
-            exit;
-        } else {
-            $error = "Invalid username or password."; // Login failed
+            if ($admin && password_verify($password, $admin['PasswordHash'])) { // Verify password
+                session_regenerate_id(true); // Secure session
+                $_SESSION['admin_id'] = $admin['AdminID']; // Store admin ID
+                $_SESSION['admin_username'] = $admin['Username']; // Store username
+                header("Location: index.php"); // Redirect to dashboard
+                exit;
+            } else {
+                $error = "Invalid username or password."; // Login failed
+            }
+        } catch (PDOException $e) {
+            error_log("Login query failed: " . $e->getMessage());
+            $error = "A server error occurred. Please try again later.";
         }
     }
 }

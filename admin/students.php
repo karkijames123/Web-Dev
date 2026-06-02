@@ -6,42 +6,48 @@ $pageTitle = 'Student Leads';
 require '../includes/header.php';
 requireAdmin();
 
+$error = '';
+
 // Handle CSV export
 if (isset($_GET['export'])) {
+    try {
+        // Set headers for CSV download
+        header('Content-Type: text/csv');
+        header('Content-Disposition: attachment; filename="student_leads_' . date('Y-m-d') . '.csv"');
 
-    // Set headers for CSV download
-    header('Content-Type: text/csv');
-    header('Content-Disposition: attachment; filename="student_leads_' . date('Y-m-d') . '.csv"');
+        // Open output stream
+        $output = fopen('php://output', 'w');
 
-    // Open output stream
-    $output = fopen('php://output', 'w');
+        // Add column headers
+        fputcsv($output, ['Programme', 'Student Name', 'Email', 'Phone', 'Status', 'Date Registered']);
 
-    // Add column headers
-    fputcsv($output, ['Programme', 'Student Name', 'Email', 'Phone', 'Status', 'Date Registered']);
+        // Fetch student leads
+        $stmt = $pdo->query("
+            SELECT p.ProgrammeName, i.StudentName, i.Email, i.Phone, i.Status, i.RegisteredAt 
+            FROM InterestedStudents i 
+            JOIN Programmes p ON i.ProgrammeID = p.ProgrammeID 
+            ORDER BY i.RegisteredAt DESC
+        ");
 
-    // Fetch student leads
-    $stmt = $pdo->query("
-        SELECT p.ProgrammeName, i.StudentName, i.Email, i.Phone, i.Status, i.RegisteredAt 
-        FROM InterestedStudents i 
-        JOIN Programmes p ON i.ProgrammeID = p.ProgrammeID 
-        ORDER BY i.RegisteredAt DESC
-    ");
+        // Write each row to CSV
+        while ($row = $stmt->fetch()) {
+            fputcsv($output, [
+                $row['ProgrammeName'],
+                $row['StudentName'],
+                $row['Email'],
+                $row['Phone'] ?? '',
+                $row['Status'] ?? 'new',
+                $row['RegisteredAt']
+            ]);
+        }
 
-    // Write each row to CSV
-    while ($row = $stmt->fetch()) {
-        fputcsv($output, [
-            $row['ProgrammeName'],
-            $row['StudentName'],
-            $row['Email'],
-            $row['Phone'] ?? '',
-            $row['Status'] ?? 'new',
-            $row['RegisteredAt']
-        ]);
+        // Close file and stop script
+        fclose($output);
+        exit;
+    } catch (PDOException $e) {
+        error_log("CSV export failed: " . $e->getMessage());
+        $error = "Failed to export student data. Please try again.";
     }
-
-    // Close file and stop script
-    fclose($output);
-    exit;
 }
 
 // Handle status update (New, Contacted, etc.)
@@ -49,32 +55,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
     $interestId = (int)$_POST['interest_id'];
     $status = $_POST['status'];
 
-    // Update status in database
-    $stmt = $pdo->prepare("UPDATE InterestedStudents SET Status = ? WHERE InterestID = ?");
-    $stmt->execute([$status, $interestId]);
+    try {
+        // Update status in database
+        $stmt = $pdo->prepare("UPDATE InterestedStudents SET Status = ? WHERE InterestID = ?");
+        $stmt->execute([$status, $interestId]);
 
-    // Redirect after update
-    header("Location: students.php");
-    exit;
+        // Redirect after update
+        header("Location: students.php");
+        exit;
+    } catch (PDOException $e) {
+        error_log("Student status update failed: " . $e->getMessage());
+        $error = "Failed to update student status. Please try again.";
+    }
 }
 
 // Handle delete request
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
-    $stmt = $pdo->prepare("DELETE FROM InterestedStudents WHERE InterestID = ?");
-    $stmt->execute([(int)$_GET['delete']]);
+    try {
+        $stmt = $pdo->prepare("DELETE FROM InterestedStudents WHERE InterestID = ?");
+        $stmt->execute([(int)$_GET['delete']]);
 
-    // Redirect after delete
-    header("Location: students.php");
-    exit;
+        // Redirect after delete
+        header("Location: students.php");
+        exit;
+    } catch (PDOException $e) {
+        error_log("Student delete failed: " . $e->getMessage());
+        $error = "Failed to delete student record. Please try again.";
+    }
 }
 
 // Fetch all student leads with programme name
-$students = $pdo->query("
-    SELECT i.*, p.ProgrammeName 
-    FROM InterestedStudents i 
-    JOIN Programmes p ON i.ProgrammeID = p.ProgrammeID 
-    ORDER BY i.RegisteredAt DESC
-")->fetchAll();
+try {
+    $students = $pdo->query("
+        SELECT i.*, p.ProgrammeName 
+        FROM InterestedStudents i 
+        JOIN Programmes p ON i.ProgrammeID = p.ProgrammeID 
+        ORDER BY i.RegisteredAt DESC
+    ")->fetchAll();
+} catch (PDOException $e) {
+    error_log("Students list query failed: " . $e->getMessage());
+    $students = [];
+    $error = $error ?: "Failed to load student leads. Please try again.";
+}
 ?>
 
 <div class="admin-page">
@@ -88,6 +110,10 @@ $students = $pdo->query("
             <i class="fas fa-download"></i> Export CSV
         </a>
     </div>
+
+    <?php if ($error): ?>
+        <div class="error-box"><?= e($error) ?></div>
+    <?php endif; ?>
 
     <div class="data-card">
         <div class="table-wrap">

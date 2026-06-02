@@ -98,6 +98,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     preview.innerHTML = `<img src="${e.target.result}" style="max-height: 100px; border-radius: 8px; border: 1px solid #e2e8f0; padding: 4px;">`;
                 };
+                reader.onerror = function() {
+                    console.error('Failed to read file for preview');
+                    let preview = input.parentNode.querySelector('.image-preview');
+                    if (preview) {
+                        preview.innerHTML = '<small style="color: #ef4444;">Failed to preview image</small>';
+                    }
+                };
                 reader.readAsDataURL(this.files[0]);
             }
         });

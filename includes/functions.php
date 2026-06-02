@@ -26,7 +26,10 @@ function uploadFile($file, $folder = 'uploads')
 {
     $uploadDir = __DIR__ . '/../' . $folder . '/';
     if (!is_dir($uploadDir)) {
-        mkdir($uploadDir, 0755, true);
+        if (!mkdir($uploadDir, 0755, true)) {
+            error_log("Failed to create upload directory: " . $uploadDir);
+            return ['error' => 'Server error: unable to create upload directory'];
+        }
     }
 
     $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));

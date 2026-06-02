@@ -19,7 +19,8 @@ try {
         ]
     );
 } catch (PDOException $e) {
-    die("Database connection failed: " . $e->getMessage());
+    error_log("Database connection failed: " . $e->getMessage());
+    die("A database connection error occurred. Please try again later or contact the administrator.");
 }
 
 // Start session if not already started

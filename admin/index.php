@@ -5,35 +5,52 @@ require '../includes/header.php';
 requireAdmin(); // Check if admin is logged in
 
 // Get statistics for dashboard cards
+$dashboardError = '';
 $stats = [
-    'programmes' => $pdo->query("SELECT COUNT(*) FROM Programmes")->fetchColumn(),
-    'published' => $pdo->query("SELECT COUNT(*) FROM Programmes WHERE is_published = 1")->fetchColumn(),
-    'modules' => $pdo->query("SELECT COUNT(*) FROM Modules")->fetchColumn(),
-    'staff' => $pdo->query("SELECT COUNT(*) FROM Staff")->fetchColumn(),
-    'students' => $pdo->query("SELECT COUNT(*) FROM InterestedStudents")->fetchColumn(),
-    'new_today' => $pdo->query("SELECT COUNT(*) FROM InterestedStudents WHERE DATE(RegisteredAt) = CURDATE()")->fetchColumn(),
+    'programmes' => 0,
+    'published' => 0,
+    'modules' => 0,
+    'staff' => 0,
+    'students' => 0,
+    'new_today' => 0,
 ];
+$recent = [];
+$monthlyRegistrations = [];
 
-// Get 5 most recent student registrations
-$recent = $pdo->query("
-    SELECT i.*, p.ProgrammeName 
-    FROM InterestedStudents i 
-    JOIN Programmes p ON i.ProgrammeID = p.ProgrammeID 
-    ORDER BY i.RegisteredAt DESC 
-    LIMIT 5
-")->fetchAll();
+try {
+    $stats = [
+        'programmes' => $pdo->query("SELECT COUNT(*) FROM Programmes")->fetchColumn(),
+        'published' => $pdo->query("SELECT COUNT(*) FROM Programmes WHERE is_published = 1")->fetchColumn(),
+        'modules' => $pdo->query("SELECT COUNT(*) FROM Modules")->fetchColumn(),
+        'staff' => $pdo->query("SELECT COUNT(*) FROM Staff")->fetchColumn(),
+        'students' => $pdo->query("SELECT COUNT(*) FROM InterestedStudents")->fetchColumn(),
+        'new_today' => $pdo->query("SELECT COUNT(*) FROM InterestedStudents WHERE DATE(RegisteredAt) = CURDATE()")->fetchColumn(),
+    ];
 
-// Get monthly registration data for chart (last 6 months)
-$monthlyRegistrations = $pdo->query("
-    SELECT 
-        DATE_FORMAT(RegisteredAt, '%Y-%m') as month,
-        DATE_FORMAT(RegisteredAt, '%M') as month_name,
-        COUNT(*) as count
-    FROM InterestedStudents
-    WHERE RegisteredAt >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
-    GROUP BY DATE_FORMAT(RegisteredAt, '%Y-%m')
-    ORDER BY month
-")->fetchAll();
+    // Get 5 most recent student registrations
+    $recent = $pdo->query("
+        SELECT i.*, p.ProgrammeName 
+        FROM InterestedStudents i 
+        JOIN Programmes p ON i.ProgrammeID = p.ProgrammeID 
+        ORDER BY i.RegisteredAt DESC 
+        LIMIT 5
+    ")->fetchAll();
+
+    // Get monthly registration data for chart (last 6 months)
+    $monthlyRegistrations = $pdo->query("
+        SELECT 
+            DATE_FORMAT(RegisteredAt, '%Y-%m') as month,
+            DATE_FORMAT(RegisteredAt, '%M') as month_name,
+            COUNT(*) as count
+        FROM InterestedStudents
+        WHERE RegisteredAt >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+        GROUP BY DATE_FORMAT(RegisteredAt, '%Y-%m')
+        ORDER BY month
+    ")->fetchAll();
+} catch (PDOException $e) {
+    error_log("Dashboard query failed: " . $e->getMessage());
+    $dashboardError = "Some dashboard data could not be loaded. Please try refreshing the page.";
+}
 ?>
 
 <!-- Dashboard Container -->
@@ -44,6 +61,10 @@ $monthlyRegistrations = $pdo->query("
             <i class="fas fa-user-circle"></i> Welcome, <?= e($_SESSION['admin_username']) ?>
         </span>
     </div>
+
+    <?php if ($dashboardError): ?>
+        <div class="error-box"><?= e($dashboardError) ?></div>
+    <?php endif; ?>
 
     <!-- Statistics Cards Row -->
     <div class="stats-grid">

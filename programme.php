@@ -139,7 +139,18 @@ if (strpos($programmeName, 'computer') !== false) {
                 <!-- Error Message (duplicate or invalid) -->
                 <?php if (isset($_GET['error'])): ?>
                     <div class="alert alert-danger">
-                        <?= $_GET['error'] == 'duplicate' ? 'You already registered for this programme.' : 'Please check your details and try again.' ?>
+                        <?php
+                        switch ($_GET['error']) {
+                            case 'duplicate':
+                                echo 'You already registered for this programme.';
+                                break;
+                            case 'server':
+                                echo 'A server error occurred. Please try again later.';
+                                break;
+                            default:
+                                echo 'Please check your details and try again.';
+                        }
+                        ?>
                     </div>
                 <?php endif; ?>
 

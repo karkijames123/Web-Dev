@@ -3,34 +3,47 @@ $pageTitle = 'Manage Modules'; // Page title
 require '../includes/header.php'; // Include header
 requireAdmin(); // Check admin access
 
+$error = '';
+
 // Handle module deletion
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     $id = (int)$_GET['delete'];
 
-    // Fetch module image
-    $stmt = $pdo->prepare("SELECT Image FROM Modules WHERE ModuleID = ?");
-    $stmt->execute([$id]);
-    $img = $stmt->fetch();
+    try {
+        // Fetch module image
+        $stmt = $pdo->prepare("SELECT Image FROM Modules WHERE ModuleID = ?");
+        $stmt->execute([$id]);
+        $img = $stmt->fetch();
 
-    // Delete image file if exists
-    if ($img && isset($img['Image']) && $img['Image'] && file_exists('../uploads/' . $img['Image'])) {
-        unlink('../uploads/' . $img['Image']);
+        // Delete image file if exists
+        if ($img && isset($img['Image']) && $img['Image'] && file_exists('../uploads/' . $img['Image'])) {
+            unlink('../uploads/' . $img['Image']);
+        }
+
+        // Delete module from database
+        $stmt = $pdo->prepare("DELETE FROM Modules WHERE ModuleID = ?");
+        $stmt->execute([$id]);
+        header("Location: modules.php"); // Redirect after deletion
+        exit;
+    } catch (PDOException $e) {
+        error_log("Module delete failed: " . $e->getMessage());
+        $error = "Failed to delete module. It may be assigned to a programme.";
     }
-
-    // Delete module from database
-    $stmt = $pdo->prepare("DELETE FROM Modules WHERE ModuleID = ?");
-    $stmt->execute([$id]);
-    header("Location: modules.php"); // Redirect after deletion
-    exit;
 }
 
 // Fetch all modules with leader names
-$modules = $pdo->query("
-    SELECT m.*, s.Name AS LeaderName
-    FROM Modules m
-    LEFT JOIN Staff s ON m.ModuleLeaderID = s.StaffID
-    ORDER BY m.ModuleName
-")->fetchAll();
+try {
+    $modules = $pdo->query("
+        SELECT m.*, s.Name AS LeaderName
+        FROM Modules m
+        LEFT JOIN Staff s ON m.ModuleLeaderID = s.StaffID
+        ORDER BY m.ModuleName
+    ")->fetchAll();
+} catch (PDOException $e) {
+    error_log("Modules list query failed: " . $e->getMessage());
+    $modules = [];
+    $error = $error ?: "Failed to load modules. Please try again.";
+}
 ?>
 
 <div class="page-container">
@@ -40,6 +53,10 @@ $modules = $pdo->query("
             <i class="fas fa-plus"></i> Add New Module <!-- Add button -->
         </a>
     </div>
+
+    <?php if ($error): ?>
+        <div class="error-box"><?= e($error) ?></div>
+    <?php endif; ?>
 
     <div class="content-card">
         <div class="table-responsive">
