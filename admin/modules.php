@@ -6,21 +6,8 @@ requireAdmin(); // Check admin access
 // Handle module deletion
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     $id = (int)$_GET['delete'];
-
-    // Fetch module image
-    $stmt = $pdo->prepare("SELECT Image FROM Modules WHERE ModuleID = ?");
-    $stmt->execute([$id]);
-    $img = $stmt->fetch();
-
-    // Delete image file if exists
-    if ($img && isset($img['Image']) && $img['Image'] && file_exists('../uploads/' . $img['Image'])) {
-        unlink('../uploads/' . $img['Image']);
-    }
-
-    // Delete module from database
-    $stmt = $pdo->prepare("DELETE FROM Modules WHERE ModuleID = ?");
-    $stmt->execute([$id]);
-    header("Location: modules.php"); // Redirect after deletion
+    deleteRecordWithImage($pdo, 'Modules', 'ModuleID', $id);
+    header("Location: modules.php");
     exit;
 }
 

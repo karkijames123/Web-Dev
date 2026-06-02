@@ -44,14 +44,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') { // Form submitted
 
     // Handle image upload
     if (!empty($_FILES['Image']['name'])) {
-        $upload = uploadFile($_FILES['Image']); // Upload file
-        if (isset($upload['error'])) {
-            $errors[] = $upload['error']; // Upload error
+        $result = handleImageUpload($_FILES['Image'], $module['Image'] ?? '', $isEdit);
+        if (isset($result['error'])) {
+            $errors[] = $result['error'];
         } else {
-            if ($isEdit && !empty($module['Image']) && file_exists('../uploads/' . $module['Image'])) {
-                unlink('../uploads/' . $module['Image']); // Delete old image
-            }
-            $module['Image'] = $upload['filename']; // Save new image
+            $module['Image'] = $result['filename'];
         }
     }
 
@@ -94,17 +91,7 @@ $staff = $pdo->query("SELECT StaffID, Name FROM Staff ORDER BY Name")->fetchAll(
     </div>
 
     <div class="form-card">
-        <?php if ($success): ?>
-            <div class="success-message">Module saved successfully! Redirecting...</div> <!-- Success -->
-        <?php endif; ?>
-
-        <?php if ($errors): ?>
-            <div class="error-messages">
-                <?php foreach ($errors as $err): ?>
-                    <p><?= e($err) ?></p> <!-- Display errors -->
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+        <?= renderFlashMessages($success, $errors, 'Module saved successfully! Redirecting...') ?>
 
         <form method="POST" enctype="multipart/form-data">
             <div class="form-field">

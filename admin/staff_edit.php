@@ -56,20 +56,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Handle profile image upload
     if (!empty($_FILES['ProfileImage']['name'])) {
-        $upload = uploadFile($_FILES['ProfileImage']);
-
-        // Check upload error
-        if (isset($upload['error'])) {
-            $errors[] = $upload['error'];
+        $result = handleImageUpload($_FILES['ProfileImage'], $staff['ProfileImage'] ?? '', $isEdit);
+        if (isset($result['error'])) {
+            $errors[] = $result['error'];
         } else {
-
-            // Delete old image if editing
-            if ($isEdit && $staff['ProfileImage'] && file_exists('../uploads/' . $staff['ProfileImage'])) {
-                unlink('../uploads/' . $staff['ProfileImage']);
-            }
-
-            // Save new image filename
-            $staff['ProfileImage'] = $upload['filename'];
+            $staff['ProfileImage'] = $result['filename'];
         }
     }
 
@@ -124,19 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="form-card">
 
-        <!-- Success message -->
-        <?php if ($success): ?>
-            <div class="success-box">Staff member saved successfully! Redirecting...</div>
-        <?php endif; ?>
-
-        <!-- Error messages -->
-        <?php if ($errors): ?>
-            <div class="error-box">
-                <?php foreach ($errors as $err): ?>
-                    <p><?= e($err) ?></p>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+        <?= renderFlashMessages($success, $errors, 'Staff member saved successfully! Redirecting...') ?>
 
         <!-- Staff form -->
         <form method="POST" enctype="multipart/form-data">

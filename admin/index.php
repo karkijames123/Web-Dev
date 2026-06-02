@@ -150,15 +150,8 @@ $monthlyRegistrations = $pdo->query("
                                 <td><?= e($lead['ProgrammeName']) ?></td>
                                 <td><?= isset($lead['RegisteredAt']) ? formatDate($lead['RegisteredAt']) : 'N/A' ?></td>
                                 <td>
-                                    <?php
-                                    // Set status badge color based on status
-                                    $status = isset($lead['Status']) ? $lead['Status'] : 'new';
-                                    $statusClass = 'status-new';
-                                    if ($status == 'new') $statusClass = 'status-new';
-                                    elseif ($status == 'contacted') $statusClass = 'status-contacted';
-                                    elseif ($status == 'enrolled') $statusClass = 'status-enrolled';
-                                    ?>
-                                    <span class="status-badge <?= $statusClass ?>">
+                                    <?php $status = $lead['Status'] ?? 'new'; ?>
+                                    <span class="status-badge <?= getStatusBadgeClass($status) ?>">
                                         <?= ucfirst($status) ?>
                                     </span>
                                 </td>

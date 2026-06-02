@@ -13,15 +13,8 @@ if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
 $programmeId = (int)$_GET['id'];
 
 // Fetch programme details from database
-$stmt = $pdo->prepare("
-    SELECT p.*, l.LevelName, s.Name AS LeaderName 
-    FROM Programmes p 
-    JOIN Levels l ON p.LevelID = l.LevelID 
-    LEFT JOIN Staff s ON p.ProgrammeLeaderID = s.StaffID 
-    WHERE p.ProgrammeID = ? AND p.is_published = 1
-");
-$stmt->execute([$programmeId]);
-$programme = $stmt->fetch();
+$results = fetchProgrammes($pdo, "p.ProgrammeID = ? AND p.is_published = 1", [$programmeId]);
+$programme = $results[0] ?? null;
 
 // If programme not found, redirect to homepage
 if (!$programme) {
@@ -47,33 +40,8 @@ foreach ($modules as $module) {
     $modulesByYear[$module['Year']][] = $module;
 }
 
-// Array of background images for different programme types
-$backgroundImages = [
-    'computer' => 'https://images.pexels.com/photos/577585/pexels-photo-577585.jpeg?auto=compress&cs=tinysrgb&w=1600',
-    'software' => 'https://images.pexels.com/photos/1181244/pexels-photo-1181244.jpeg?auto=compress&cs=tinysrgb&w=1600',
-    'cyber' => 'https://images.pexels.com/photos/5380642/pexels-photo-5380642.jpeg?auto=compress&cs=tinysrgb&w=1600',
-    'data' => 'https://images.pexels.com/photos/669615/pexels-photo-669615.jpeg?auto=compress&cs=tinysrgb&w=1600',
-    'ai' => 'https://images.pexels.com/photos/8386440/pexels-photo-8386440.jpeg?auto=compress&cs=tinysrgb&w=1600',
-    'default' => 'https://images.pexels.com/photos/256490/pexels-photo-256490.jpeg?auto=compress&cs=tinysrgb&w=1600'
-];
-
 // Choose background image based on programme name
-$programmeName = strtolower($programme['ProgrammeName']);
-$bgImage = $backgroundImages['default'];
-
-if (strpos($programmeName, 'computer') !== false) {
-    $bgImage = $backgroundImages['computer'];
-} elseif (strpos($programmeName, 'software') !== false) {
-    $bgImage = $backgroundImages['software'];
-} elseif (strpos($programmeName, 'cyber') !== false || strpos($programmeName, 'security') !== false) {
-    $bgImage = $backgroundImages['cyber'];
-} elseif (strpos($programmeName, 'data') !== false) {
-    $bgImage = $backgroundImages['data'];
-} elseif (strpos($programmeName, 'ai') !== false || strpos($programmeName, 'artificial') !== false) {
-    $bgImage = $backgroundImages['ai'];
-} elseif (strpos($programmeName, 'machine') !== false || strpos($programmeName, 'learning') !== false) {
-    $bgImage = $backgroundImages['ai'];
-}
+$bgImage = getProgrammeBackgroundImage($programme['ProgrammeName']);
 ?>
 
 <!-- Hero Section with Dynamic Background -->

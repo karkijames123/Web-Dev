@@ -22,34 +22,13 @@ if (isset($_GET['toggle'])) {
 // Handle delete request
 if (isset($_GET['delete'])) {
     $id = (int)$_GET['delete'];
-
-    // Get image name before deleting
-    $stmt = $pdo->prepare("SELECT Image FROM Programmes WHERE ProgrammeID = ?");
-    $stmt->execute([$id]);
-    $img = $stmt->fetch();
-
-    // Delete image file if it exists
-    if ($img && $img['Image'] && file_exists('../uploads/' . $img['Image'])) {
-        unlink('../uploads/' . $img['Image']);
-    }
-
-    // Delete programme from database
-    $stmt = $pdo->prepare("DELETE FROM Programmes WHERE ProgrammeID = ?");
-    $stmt->execute([$id]);
-
-    // Redirect after delete
+    deleteRecordWithImage($pdo, 'Programmes', 'ProgrammeID', $id);
     header("Location: programmes.php");
     exit;
 }
 
 // Fetch all programmes with level and leader info
-$programmes = $pdo->query("
-    SELECT p.*, l.LevelName, s.Name AS LeaderName 
-    FROM Programmes p 
-    JOIN Levels l ON p.LevelID = l.LevelID 
-    LEFT JOIN Staff s ON p.ProgrammeLeaderID = s.StaffID 
-    ORDER BY p.ProgrammeName
-")->fetchAll();
+$programmes = fetchProgrammes($pdo);
 ?>
 
 <div class="admin-page">
