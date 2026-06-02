@@ -58,19 +58,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Handle image upload
     if (!empty($_FILES['Image']['name'])) {
-        $upload = uploadFile($_FILES['Image']);
-
-        // Check for upload error
-        if (isset($upload['error'])) {
-            $errors[] = $upload['error'];
+        $result = handleImageUpload($_FILES['Image'], $programme['Image'] ?? '', $isEdit);
+        if (isset($result['error'])) {
+            $errors[] = $result['error'];
         } else {
-            // Delete old image if editing
-            if ($isEdit && $programme['Image'] && file_exists('../uploads/' . $programme['Image'])) {
-                unlink('../uploads/' . $programme['Image']);
-            }
-
-            // Save new image filename
-            $programme['Image'] = $upload['filename'];
+            $programme['Image'] = $result['filename'];
         }
     }
 
@@ -135,19 +127,7 @@ $staff = $pdo->query("SELECT StaffID, Name FROM Staff ORDER BY Name")->fetchAll(
 
     <div class="form-card">
 
-        <!-- Success message -->
-        <?php if ($success): ?>
-            <div class="success-message">Programme saved successfully! Redirecting...</div>
-        <?php endif; ?>
-
-        <!-- Error messages -->
-        <?php if ($errors): ?>
-            <div class="error-messages">
-                <?php foreach ($errors as $err): ?>
-                    <p><?= e($err) ?></p>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+        <?= renderFlashMessages($success, $errors, 'Programme saved successfully! Redirecting...') ?>
 
         <!-- Programme form -->
         <form method="POST" enctype="multipart/form-data">
